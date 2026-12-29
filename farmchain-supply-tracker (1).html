@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FarmChain — Farm to Consumer Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@400;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --soil:#241E14;
+    --parchment:#EDE3CC;
+    --parchment-2:#E4D7B8;
+    --moss:#495E3C;
+    --moss-dark:#33422A;
+    --moss-light:#6B7F5B;
+    --rust:#A8462C;
+    --rust-light:#C96A4C;
+    --wheat:#B98A22;
+    --ink:#2B2A24;
+    --ink-soft:#5B5648;
+    --line:rgba(43,42,36,0.14);
+    --card:#F6EFDC;
+    --shadow: 0 1px 0 rgba(43,42,36,0.06), 0 8px 20px -12px rgba(36,30,20,0.35);
+    --radius: 3px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(73,94,60,0.07), transparent 60%),
+      var(--parchment);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--wheat); color:var(--soil);}
+  a{color:inherit;}
+
+  .app{max-width:1040px; margin:0 auto; padding:28px 20px 80px;}
+
+  /* ---------- Header ---------- */
+  header.top{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    gap:16px; flex-wrap:wrap;
+    border-bottom:2px solid var(--soil);
+    padding-bottom:16px; margin-bottom:28px;
+  }
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand-mark{
+    width:42px; height:42px; border-radius:50%;
+    border:2px solid var(--soil);
+    display:flex; align-items:center; justify-content:center;
+    background:var(--moss); color:var(--parchment);
+    flex-shrink:0;
+  }
+  .brand-mark svg{width:22px; height:22px;}
+  h1{
+    font-family:'Zilla Slab', serif; font-weight:700;
+    font-size:26px; margin:0; letter-spacing:0.2px;
+  }
+  .brand-sub{
+    font-size:11.5px; text-transform:uppercase; letter-spacing:1.6px;
+    color:var(--ink-soft); margin-top:2px; font-weight:600;
+  }
+  .role-picker{display:flex; align-items:center; gap:10px;}
+  .role-picker label{font-size:11px; text-transform:uppercase; letter-spacing:1.2px; color:var(--ink-soft); font-weight:600;}
+  select{
+    font-family:'Inter',sans-serif; font-weight:600; font-size:14px;
+    padding:8px 32px 8px 12px; border-radius:var(--radius);
+    border:1.5px solid var(--soil); background:var(--card) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6"><path d="M0 0l5 6 5-6z" fill="%232B2A24"/></svg>') no-repeat right 12px center;
+    appearance:none; -webkit-appearance:none; color:var(--ink); cursor:pointer;
+  }
+  nav.tabs{display:flex; gap:6px; margin-bottom:26px; flex-wrap:wrap;}
+  .tab{
+    font-family:'Inter'; font-weight:600; font-size:13.5px;
+    padding:9px 16px; border:1.5px solid var(--soil); background:transparent;
+    color:var(--ink); cursor:pointer; border-radius:var(--radius);
+    transition:background .15s, color .15s;
+  }
+  .tab.active{background:var(--soil); color:var(--parchment);}
+  .tab:not(.active):hover{background:rgba(43,42,36,0.06);}
+
+  /* ---------- Stat strip ---------- */
+  .stats{display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--soil); border:1.5px solid var(--soil); margin-bottom:28px; border-radius:var(--radius); overflow:hidden;}
+  .stat{background:var(--card); padding:14px 16px;}
+  .stat .n{font-family:'Zilla Slab'; font-size:26px; font-weight:700; line-height:1;}
+  .stat .l{font-size:10.5px; text-transform:uppercase; letter-spacing:1.1px; color:var(--ink-soft); margin-top:6px; font-weight:600;}
+  @media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr);}}
+
+  /* ---------- Cards / dashboard ---------- */
+  .section-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:10px; flex-wrap:wrap;}
+  .section-head h2{font-family:'Zilla Slab'; font-size:19px; margin:0;}
+  .btn{
+    font-family:'Inter'; font-weight:600; font-size:13.5px; cursor:pointer;
+    padding:9px 18px; border-radius:var(--radius); border:1.5px solid var(--soil);
+    background:var(--moss); color:#fff; transition:filter .15s, transform .05s;
+  }
+  .btn:hover{filter:brightness(1.08);}
+  .btn:active{transform:translateY(1px);}
+  .btn.ghost{background:transparent; color:var(--ink);}
+  .btn.rust{background:var(--rust); border-color:var(--soil);}
+  .btn.small{padding:6px 12px; font-size:12.5px;}
+  .btn[disabled]{opacity:0.4; cursor:not-allowed;}
+
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; margin-bottom:34px;}
+  .card{
+    background:var(--card); border:1.5px solid var(--soil); border-radius:var(--radius);
+    padding:16px 16px 14px; box-shadow:var(--shadow); cursor:pointer;
+    position:relative; overflow:hidden;
+  }
+  .card::before{
+    content:''; position:absolute; top:0; left:0; right:0; height:4px;
+    background:repeating-linear-gradient(90deg, var(--soil) 0 6px, transparent 6px 12px);
+    opacity:0.5;
+  }
+  .card:hover{background:var(--parchment-2);}
+  .card-top{display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:10px;}
+  .card-title{font-family:'Zilla Slab'; font-weight:600; font-size:16.5px; line-height:1.25;}
+  .card-id{font-family:'IBM Plex Mono'; font-size:10.5px; color:var(--ink-soft); margin-top:3px;}
+  .seal-mini{
+    width:34px; height:34px; border-radius:50%; border:2px solid var(--soil);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .seal-mini svg{width:16px; height:16px;}
+  .card-row{font-size:12.5px; color:var(--ink-soft); margin-top:4px;}
+  .badge{
+    display:inline-block; font-size:10.5px; font-weight:700; text-transform:uppercase;
+    letter-spacing:0.8px; padding:4px 9px; border-radius:20px; margin-top:10px;
+  }
+  .badge.progress{background:rgba(185,138,34,0.18); color:var(--wheat);}
+  .badge.done{background:rgba(73,94,60,0.18); color:var(--moss);}
+  .verify-flag{position:absolute; top:12px; right:12px; font-size:16px;}
+
+  .empty{
+    border:1.5px dashed var(--soil); border-radius:var(--radius); padding:34px 20px;
+    text-align:center; color:var(--ink-soft); font-size:14px; background:rgba(255,255,255,0.25);
+  }
+
+  /* ---------- Form ---------- */
+  .panel{
+    background:var(--card); border:1.5px solid var(--soil); border-radius:var(--radius);
+    padding:22px; box-shadow:var(--shadow); margin-bottom:24px;
+  }
+  .panel h3{font-family:'Zilla Slab'; font-size:18px; margin:0 0 4px;}
+  .panel .hint{font-size:12.5px; color:var(--ink-soft); margin-bottom:16px;}
+  .field-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  @media(max-width:560px){.field-grid{grid-template-columns:1fr;}}
+  .field{display:flex; flex-direction:column; gap:6px;}
+  .field label{font-size:11.5px; text-transform:uppercase; letter-spacing:0.8px; font-weight:600; color:var(--ink-soft);}
+  .field input, .field select{
+    font-family:'Inter'; font-size:14px; padding:9px 10px; border-radius:var(--radius);
+    border:1.5px solid rgba(43,42,36,0.35); background:#fff; color:var(--ink);
+  }
+  .field input:focus, .field select:focus{outline:2px solid var(--moss); outline-offset:1px; border-color:var(--moss);}
+  .form-actions{display:flex; gap:10px; margin-top:18px;}
+
+  /* ---------- Product detail / timeline ---------- */
+  .detail-head{display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:22px;}
+  .detail-head h2{font-family:'Zilla Slab'; font-size:24px; margin:0 0 4px;}
+  .detail-meta{font-size:13px; color:var(--ink-soft);}
+  .journey-stats{display:flex; gap:22px; flex-wrap:wrap; margin:14px 0 26px; padding:14px 16px; background:var(--card); border:1.5px solid var(--soil); border-radius:var(--radius);}
+  .journey-stats div span.n{display:block; font-family:'Zilla Slab'; font-size:20px; font-weight:700;}
+  .journey-stats div span.l{font-size:10.5px; text-transform:uppercase; color:var(--ink-soft); letter-spacing:1px; font-weight:600;}
+
+  .chain{position:relative; padding-left:52px; margin-bottom:10px;}
+  .chain::before{
+    content:''; position:absolute; left:20px; top:8px; bottom:8px; width:0;
+    border-left:2px dashed rgba(43,42,36,0.35);
+  }
+  .block{position:relative; margin-bottom:26px;}
+  .seal{
+    position:absolute; left:-52px; top:0;
+    width:44px; height:44px; border-radius:50%;
+    border:2.5px double var(--soil); background:var(--moss); color:var(--parchment);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 2px 4px rgba(36,30,20,0.3);
+  }
+  .block.invalid .seal{background:var(--rust); border-color:var(--rust);}
+  .seal svg{width:19px; height:19px;}
+  .block-card{
+    background:var(--card); border:1.5px solid var(--soil); border-radius:var(--radius);
+    padding:14px 16px; box-shadow:var(--shadow);
+  }
+  .block.invalid .block-card{border-color:var(--rust); background:#F6E2DB;}
+  .block-top{display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap;}
+  .block-title{font-family:'Zilla Slab'; font-weight:600; font-size:16px;}
+  .block-role{font-size:11px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.8px; font-weight:600;}
+  .block-time{font-size:11.5px; color:var(--ink-soft); font-family:'IBM Plex Mono';}
+  .block-fields{display:flex; flex-wrap:wrap; gap:8px 22px; margin-top:10px; font-size:13px;}
+  .block-fields .kv b{font-weight:600;}
+  .hash-row{
+    margin-top:12px; padding-top:10px; border-top:1px dashed var(--line);
+    font-family:'IBM Plex Mono'; font-size:11px; color:var(--ink-soft);
+    display:flex; flex-direction:column; gap:3px; word-break:break-all;
+  }
+  .hash-row .valid-tag{color:var(--moss); font-weight:600; font-family:'Inter'; font-size:11.5px;}
+  .hash-row .invalid-tag{color:var(--rust); font-weight:700; font-family:'Inter'; font-size:11.5px;}
+  .tamper-btn{font-size:10.5px; color:var(--rust); background:none; border:none; text-decoration:underline; cursor:pointer; font-family:'Inter'; padding:0; margin-top:4px; width:fit-content;}
+
+  .next-form{margin-top:6px;}
+
+  /* ---------- Trace / consumer ---------- */
+  .trace-search{display:flex; gap:10px; margin-bottom:24px; flex-wrap:wrap;}
+  .trace-search input{flex:1; min-width:220px; font-size:14px; padding:11px 12px; border-radius:var(--radius); border:1.5px solid var(--soil); font-family:'IBM Plex Mono';}
+
+  footer.note{margin-top:50px; padding-top:16px; border-top:1px solid var(--line); font-size:11.5px; color:var(--ink-soft); text-align:center;}
+  .loading{padding:60px 0; text-align:center; color:var(--ink-soft); font-size:14px;}
+</style>
+</head>
+<body>
+<div class="app" id="app"><div class="loading">Loading ledger…</div></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= ICONS (inline SVG, stroke-based line set) ================= */
+  const ICONS = {
+    leaf: '<path d="M4 20c8-1 14-7 15-16-9 1-15 7-15 16z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 18C10 14 14 10 18 5" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+    truck: '<rect x="2" y="7" width="11" height="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 10h4l3 3v2h-7z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="6" cy="17" r="1.6" fill="currentColor"/><circle cx="16.5" cy="17" r="1.6" fill="currentColor"/>',
+    warehouse: '<path d="M2 10l9-6 9 6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 9v9h14V9" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="9" y="13" width="4" height="5" fill="none" stroke="currentColor" stroke-width="1.6"/>',
+    box: '<path d="M3 7l8-4 8 4-8 4-8-4z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 7v9l8 4 8-4V7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 11v9" stroke="currentColor" stroke-width="1.6"/>',
+    store: '<path d="M3 9l1-5h14l1 5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 9c0 2 4 2 4 0 0 2 4 2 4 0 0 2 4 2 4 0 0 2 4 2 4 0" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 9v9h14V9" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+    cart: '<circle cx="8" cy="19" r="1.4" fill="currentColor"/><circle cx="16" cy="19" r="1.4" fill="currentColor"/><path d="M2 3h2l2.4 12h11.2L20 7H6.2" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+    seed: '<circle cx="11" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 3v4M11 17v4" stroke="currentColor" stroke-width="1.6"/>',
+    check: '<path d="M4 11l5 5 9-11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+    x: '<path d="M5 5l12 12M17 5L5 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'
+  };
+  function icon(name){ return '<svg viewBox="0 0 22 22">'+ICONS[name]+'</svg>'; }
+
+  /* ================= STAGE DEFINITIONS ================= */
+  const STAGES = [
+    { key:'harvested', label:'Harvested', role:'Farmer', icon:'leaf',
+      fields:[
+        {name:'cropVariety', label:'Crop / Variety', type:'text', placeholder:'e.g. Alphonso Mango'},
+        {name:'origin', label:'Farm / Village, District', type:'text', placeholder:'e.g. Devgad, Ratnagiri'},
+        {name:'quantity', label:'Quantity', type:'text', placeholder:'e.g. 500'},
+        {name:'unit', label:'Unit', type:'text', placeholder:'kg / crates'},
+        {name:'farmerName', label:'Farmer Name', type:'text', placeholder:'e.g. R. Patil'}
+      ]},
+    { key:'shipped_distributor', label:'Shipped to Distributor', role:'Farmer', icon:'truck',
+      fields:[
+        {name:'vehicleNo', label:'Vehicle No.', type:'text', placeholder:'MH-06-AB-1234'},
+        {name:'driverName', label:'Driver Name', type:'text', placeholder:'e.g. S. Kadam'},
+        {name:'distanceKm', label:'Distance (km)', type:'text', placeholder:'e.g. 180'}
+      ]},
+    { key:'received_distributor', label:'Received by Distributor', role:'Distributor', icon:'warehouse',
+      fields:[
+        {name:'distributorName', label:'Distributor / Company', type:'text', placeholder:'e.g. Konkan AgroFresh'},
+        {name:'warehouseLocation', label:'Warehouse Location', type:'text', placeholder:'e.g. Vashi, Navi Mumbai'},
+        {name:'tempCelsius', label:'Storage Temp (°C)', type:'text', placeholder:'e.g. 12'}
+      ]},
+    { key:'packaged', label:'Packaged & Quality Checked', role:'Distributor', icon:'box',
+      fields:[
+        {name:'batchCode', label:'Batch Code', type:'text', placeholder:'e.g. BATCH-2026-A1'},
+        {name:'qualityGrade', label:'Quality Grade', type:'text', placeholder:'e.g. Grade A'},
+        {name:'packagingType', label:'Packaging Type', type:'text', placeholder:'e.g. Ventilated crates'}
+      ]},
+    { key:'shipped_retailer', label:'Shipped to Retailer', role:'Distributor', icon:'truck',
+      fields:[
+        {name:'vehicleNo', label:'Vehicle No.', type:'text', placeholder:'MH-04-CD-5678'},
+        {name:'distanceKm', label:'Distance (km)', type:'text', placeholder:'e.g. 25'}
+      ]},
+    { key:'received_retailer', label:'Received by Retailer', role:'Retailer', icon:'store',
+      fields:[
+        {name:'retailerName', label:'Retailer / Store', type:'text', placeholder:'e.g. FreshMart Andheri'},
+        {name:'storeLocation', label:'Store Location', type:'text', placeholder:'e.g. Andheri West, Mumbai'}
+      ]},
+    { key:'sold', label:'Sold to Consumer', role:'Retailer', icon:'cart',
+      fields:[
+        {name:'sellingPrice', label:'Selling Price (₹/unit)', type:'text', placeholder:'e.g. 180'},
+        {name:'consumerCity', label:'Sold In (City)', type:'text', placeholder:'e.g. Mumbai'}
+      ]}
+  ];
+  const ROLES = ['Farmer','Distributor','Retailer','Consumer'];
+  const GENESIS_PREV = '0'.repeat(64);
+
+  /* ================= STATE ================= */
+  let state = { role:'Farmer', view:'dashboard', activeId:null, products:[], loaded:false, traceQuery:'', traceResult:null, err:null };
+
+  /* ================= HASHING ================= */
+  async function sha256Hex(str){
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  async function computeBlockHash(index, stageKey, timestamp, details, prevHash){
+    const payload = JSON.stringify({index, stageKey, timestamp, details, prevHash});
+    return sha256Hex(payload);
+  }
+  async function buildBlock(index, stageKey, details, prevHash, timestamp){
+    timestamp = timestamp || new Date().toISOString();
+    const hash = await computeBlockHash(index, stageKey, timestamp, details, prevHash);
+    return { index, stageKey, timestamp, details, prevHash, hash };
+  }
+
+  function newProductId(){
+    const rand = Math.random().toString(36).slice(2,6).toUpperCase();
+    return 'FC-' + new Date().getFullYear() + '-' + rand;
+  }
+
+  /* ================= VERIFICATION ================= */
+  async function verifyChain(product){
+    const results = [];
+    let prevHash = GENESIS_PREV;
+    for (const block of product.chain){
+      const recomputed = await computeBlockHash(block.index, block.stageKey, block.timestamp, block.details, block.prevHash);
+      const hashOk = recomputed === block.hash;
+      const linkOk = block.prevHash === prevHash;
+      results.push({ index:block.index, valid: hashOk && linkOk, hashOk, linkOk, recomputed });
+      prevHash = block.hash;
+    }
+    return results;
+  }
+
+  /* ================= PERSISTENCE ================= */
+  async function loadProducts(){
+    try{
+      const res = await window.storage.get('farmchain-products', false);
+      if (res && res.value){
+        state.products = JSON.parse(res.value);
+      } else {
+        state.products = await seedDemoData();
+        await saveProducts();
+      }
+    } catch(e){
+      state.products = await seedDemoData();
+    }
+    state.loaded = true;
+  }
+  async function saveProducts(){
+    try{
+      await window.storage.set('farmchain-products', JSON.stringify(state.products), false);
+    } catch(e){ /* best effort */ }
+  }
+
+  async function seedDemoData(){
+    // Product 1: fully completed journey
+    let prev = GENESIS_PREV;
+    const chain1 = [];
+    const base = Date.now() - 1000*60*60*24*7;
+    const demoData1 = [
+      {cropVariety:'Alphonso Mango', origin:'Devgad, Ratnagiri', quantity:'500', unit:'kg', farmerName:'R. Patil'},
+      {vehicleNo:'MH-06-AB-1234', driverName:'S. Kadam', distanceKm:'180'},
+      {distributorName:'Konkan AgroFresh', warehouseLocation:'Vashi, Navi Mumbai', tempCelsius:'12'},
+      {batchCode:'BATCH-2026-A1', qualityGrade:'Grade A', packagingType:'Ventilated crates'},
+      {vehicleNo:'MH-04-CD-5678', distanceKm:'25'},
+      {retailerName:'FreshMart Andheri', storeLocation:'Andheri West, Mumbai'},
+      {sellingPrice:'180', consumerCity:'Mumbai'}
+    ];
+    for (let i=0;i<7;i++){
+      const ts = new Date(base + i*1000*60*60*20).toISOString();
+      const b = await buildBlock(i, STAGES[i].key, demoData1[i], prev, ts);
+      chain1.push(b); prev = b.hash;
+    }
+    // Product 2: mid-chain (stage 3 of 7) for the user to practice advancing
+    prev = GENESIS_PREV;
+    const chain2 = [];
+    const base2 = Date.now() - 1000*60*60*24*2;
+    const demoData2 = [
+      {cropVariety:'Nashik Onion', origin:'Lasalgaon, Nashik', quantity:'1200', unit:'kg', farmerName:'V. Jadhav'},
+      {vehicleNo:'MH-15-XY-9021', driverName:'A. More', distanceKm:'220'},
+      {distributorName:'Nashik Fresh Traders', warehouseLocation:'Kalyan APMC', tempCelsius:'18'}
+    ];
+    for (let i=0;i<3;i++){
+      const ts = new Date(base2 + i*1000*60*60*10).toISOString();
+      const b = await buildBlock(i, STAGES[i].key, demoData2[i], prev, ts);
+      chain2.push(b); prev = b.hash;
+    }
+    return [
+      { id:'FC-2026-M001', name:'Alphonso Mango — Batch AM-2026-014', chain:chain1 },
+      { id:'FC-2026-O002', name:'Nashik Onion — Lot NO-2026-002', chain:chain2 }
+    ];
+  }
+
+  /* ================= HELPERS ================= */
+  function getProduct(id){ return state.products.find(p=>p.id===id); }
+  function currentStageIndex(product){ return product.chain.length - 1; }
+  function isComplete(product){ return product.chain.length === STAGES.length; }
+  function fmtDate(iso){ const d = new Date(iso); return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) + ' · ' + d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}); }
+  function daysBetween(a,b){ return Math.max(0, ((new Date(b)) - (new Date(a))) / (1000*60*60*24)); }
+  function shortHash(h){ return h ? h.slice(0,10)+'…'+h.slice(-6) : ''; }
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  /* ================= RENDER ================= */
+  const root = document.getElementById('app');
+
+  function render(){
+    if (!state.loaded){ root.innerHTML = '<div class="loading">Loading ledger…</div>'; return; }
+    let html = '';
+    html += renderHeader();
+    html += renderTabs();
+    if (state.view==='dashboard') html += renderDashboard();
+    else if (state.view==='add') html += renderAddForm();
+    else if (state.view==='detail') html += renderDetail();
+    else if (state.view==='trace') html += renderTrace();
+    html += '<footer class="note">Academic demo — a self-contained cryptographic ledger (SHA-256 hash-linked blocks) simulating blockchain-based custody tracking. Not connected to a public blockchain network.</footer>';
+    root.innerHTML = html;
+    attachHandlers();
+  }
+
+  function renderHeader(){
+    return `
+    <header class="top">
+      <div class="brand">
+        <div class="brand-mark">${icon('leaf')}</div>
+        <div>
+          <h1>FarmChain</h1>
+          <div class="brand-sub">Farm → Consumer Custody Ledger</div>
+        </div>
+      </div>
+      <div class="role-picker">
+        <label for="roleSel">Acting as</label>
+        <select id="roleSel">
+          ${ROLES.map(r=>`<option value="${r}" ${state.role===r?'selected':''}>${r}</option>`).join('')}
+        </select>
+      </div>
+    </header>`;
+  }
+
+  function renderTabs(){
+    const tabs = [ ['dashboard','Ledger'], ['add','Register Produce'], ['trace','Trace a Product'] ];
+    return `<nav class="tabs">${tabs.map(([key,label])=>`<button class="tab ${state.view===key?'active':''}" data-view="${key}">${label}</button>`).join('')}</nav>`;
+  }
+
+  function renderDashboard(){
+    const total = state.products.length;
+    const complete = state.products.filter(isComplete).length;
+    const completedDurations = state.products.filter(isComplete).map(p=>daysBetween(p.chain[0].timestamp, p.chain[p.chain.length-1].timestamp));
+    const avgDays = completedDurations.length ? (completedDurations.reduce((a,b)=>a+b,0)/completedDurations.length).toFixed(1) : '—';
+
+    let stats = `
+    <div class="stats">
+      <div class="stat"><div class="n">${total}</div><div class="l">Products Tracked</div></div>
+      <div class="stat"><div class="n">${complete}</div><div class="l">Delivered to Consumer</div></div>
+      <div class="stat"><div class="n">${avgDays}</div><div class="l">Avg. Farm-to-Shelf Days</div></div>
+      <div class="stat"><div class="n">${STAGES.length}</div><div class="l">Custody Stages Modeled</div></div>
+    </div>`;
+
+    let cards = '';
+    if (!state.products.length){
+      cards = `<div class="empty">No produce registered yet. Switch to <b>Farmer</b> and use “Register Produce” to create the first block.</div>`;
+    } else {
+      cards = '<div class="grid">' + state.products.map(p=>{
+        const stageIdx = currentStageIndex(p);
+        const stage = STAGES[stageIdx];
+        const complete = isComplete(p);
+        return `
+        <div class="card" data-open="${p.id}">
+          <div class="card-top">
+            <div>
+              <div class="card-title">${escapeHtml(p.name)}</div>
+              <div class="card-id">${p.id}</div>
+            </div>
+            <div class="seal-mini">${icon(stage.icon)}</div>
+          </div>
+          <div class="card-row">Current stage: <b>${stage.label}</b></div>
+          <div class="card-row">Last update: ${fmtDate(p.chain[stageIdx].timestamp)}</div>
+          <span class="badge ${complete?'done':'progress'}">${complete?'Delivered':`Stage ${stageIdx+1} of ${STAGES.length}`}</span>
+        </div>`;
+      }).join('') + '</div>';
+    }
+
+    return stats + `<div class="section-head"><h2>Ledger — All Registered Produce</h2></div>` + cards;
+  }
+
+  function renderAddForm(){
+    const disabled = state.role !== 'Farmer';
+    const f = STAGES[0].fields;
+    return `
+    <div class="panel">
+      <h3>Register New Produce</h3>
+      <div class="hint">${disabled ? 'Switch role to <b>Farmer</b> above to register produce — this creates the genesis block of a new chain.' : 'This creates the genesis block (Stage 1 of ' + STAGES.length + ') for a new custody chain.'}</div>
+      <form id="addForm">
+        <div class="field-grid">
+          ${f.map(fld=>`<div class="field"><label>${fld.label}</label><input name="${fld.name}" placeholder="${fld.placeholder||''}" ${disabled?'disabled':''} required></div>`).join('')}
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn" ${disabled?'disabled':''}>Create Genesis Block</button>
+        </div>
+      </form>
+    </div>`;
+  }
+
+  function renderDetail(){
+    const p = getProduct(state.activeId);
+    if (!p) return `<div class="empty">Product not found.</div>`;
+    const stageIdx = currentStageIndex(p);
+    const complete = isComplete(p);
+    const totalDays = daysBetween(p.chain[0].timestamp, p.chain[stageIdx].timestamp).toFixed(1);
+    const hands = new Set(p.chain.map(b=>STAGES[b.index].role)).size;
+
+    let head = `
+    <div class="detail-head">
+      <div>
+        <button class="btn ghost small" data-back="1">← Back to Ledger</button>
+        <h2 style="margin-top:12px;">${escapeHtml(p.name)}</h2>
+        <div class="detail-meta">${p.id} · ${complete?'Delivered to consumer':'In custody transit'}</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn ghost small" data-verify="${p.id}">Verify Chain Integrity</button>
+      </div>
+    </div>
+    <div class="journey-stats">
+      <div><span class="n">${stageIdx+1}/${STAGES.length}</span><span class="l">Stages Recorded</span></div>
+      <div><span class="n">${totalDays}d</span><span class="l">Elapsed So Far</span></div>
+      <div><span class="n">${hands}</span><span class="l">Custody Holders</span></div>
+      <div id="verifySummary"><span class="n">—</span><span class="l">Run Verification →</span></div>
+    </div>`;
+
+    let chainHtml = '<div class="chain">' + p.chain.map(block=>{
+      const stage = STAGES[block.index];
+      const fields = Object.entries(block.details).map(([k,v])=>{
+        const label = (stage.fields.find(f=>f.name===k)||{}).label || k;
+        return `<span class="kv"><b>${label}:</b> ${escapeHtml(v)}</span>`;
+      }).join('');
+      return `
+      <div class="block" data-block="${block.index}" id="block-${p.id}-${block.index}">
+        <div class="seal">${icon(stage.icon)}</div>
+        <div class="block-card">
+          <div class="block-top">
+            <div>
+              <div class="block-title">Stage ${block.index+1} · ${stage.label}</div>
+              <div class="block-role">${stage.role} action</div>
+            </div>
+            <div class="block-time">${fmtDate(block.timestamp)}</div>
+          </div>
+          <div class="block-fields">${fields}</div>
+          <div class="hash-row" data-hashrow="${block.index}">
+            <div>Hash: ${shortHash(block.hash)}</div>
+            <div>Prev: ${block.index===0?'GENESIS':shortHash(block.prevHash)}</div>
+            <button class="tamper-btn" data-tamper="${p.id}:${block.index}">Simulate tampering with this block (demo)</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('') + '</div>';
+
+    let nextForm = '';
+    if (!complete){
+      const nextStage = STAGES[stageIdx+1];
+      const roleMatches = state.role === nextStage.role;
+      nextForm = `
+      <div class="panel next-form">
+        <h3>Next: ${nextStage.label}</h3>
+        <div class="hint">${roleMatches ? 'Recording this action will hash-link a new block to the chain.' : `This action belongs to the <b>${nextStage.role}</b>. Switch role above to proceed.`}</div>
+        <form id="advanceForm" data-pid="${p.id}">
+          <div class="field-grid">
+            ${nextStage.fields.map(fld=>`<div class="field"><label>${fld.label}</label><input name="${fld.name}" placeholder="${fld.placeholder||''}" ${roleMatches?'':'disabled'} required></div>`).join('')}
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn" ${roleMatches?'':'disabled'}>Add Block to Chain</button>
+          </div>
+        </form>
+      </div>`;
+    } else {
+      nextForm = `<div class="empty">This product has completed its full farm-to-consumer journey. Chain is closed.</div>`;
+    }
+
+    return head + chainHtml + nextForm;
+  }
+
+  function renderTrace(){
+    let resultHtml = '';
+    if (state.traceQuery && state.traceResult === null){
+      resultHtml = `<div class="empty">No product found matching “${escapeHtml(state.traceQuery)}”. Try a product ID like <b>FC-2026-M001</b>.</div>`;
+    } else if (state.traceResult){
+      const p = state.traceResult;
+      const stageIdx = currentStageIndex(p);
+      const complete = isComplete(p);
+      const totalDays = daysBetween(p.chain[0].timestamp, p.chain[stageIdx].timestamp).toFixed(1);
+      resultHtml = `
+      <div class="panel">
+        <h3>${escapeHtml(p.name)}</h3>
+        <div class="hint">${p.id} — ${complete? `Delivered to consumer after ${totalDays} days across ${p.chain.length} custody stages.` : `Currently at “${STAGES[stageIdx].label}”, ${totalDays} days since harvest.`}</div>
+        <div class="chain" style="margin-top:20px;">
+          ${p.chain.map(block=>{
+            const stage = STAGES[block.index];
+            const fields = Object.entries(block.details).map(([k,v])=>{
+              const label = (stage.fields.find(f=>f.name===k)||{}).label || k;
+              return `<span class="kv"><b>${label}:</b> ${escapeHtml(v)}</span>`;
+            }).join('');
+            return `
+            <div class="block">
+              <div class="seal">${icon(stage.icon)}</div>
+              <div class="block-card">
+                <div class="block-top">
+                  <div class="block-title">${stage.label}</div>
+                  <div class="block-time">${fmtDate(block.timestamp)}</div>
+                </div>
+                <div class="block-fields">${fields}</div>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+    }
+    return `
+    <div class="section-head"><h2>Trace a Product</h2></div>
+    <div class="hint" style="margin-bottom:10px; color:var(--ink-soft); font-size:13px;">Simulates a consumer scanning a QR code on the package to see its full journey.</div>
+    <div class="trace-search">
+      <input id="traceInput" placeholder="Enter product ID, e.g. FC-2026-M001" value="${escapeHtml(state.traceQuery||'')}">
+      <button class="btn" id="traceBtn">Trace</button>
+    </div>
+    ${resultHtml}`;
+  }
+
+  /* ================= EVENT HANDLERS ================= */
+  function attachHandlers(){
+    const roleSel = document.getElementById('roleSel');
+    if (roleSel) roleSel.onchange = e => { state.role = e.target.value; render(); };
+
+    document.querySelectorAll('.tab').forEach(btn=>{
+      btn.onclick = () => { state.view = btn.dataset.view; if(state.view==='trace'){state.traceResult=null; state.traceQuery='';} render(); };
+    });
+
+    document.querySelectorAll('[data-open]').forEach(el=>{
+      el.onclick = () => { state.activeId = el.dataset.open; state.view = 'detail'; render(); };
+    });
+
+    const backBtn = document.querySelector('[data-back]');
+    if (backBtn) backBtn.onclick = () => { state.view='dashboard'; render(); };
+
+    const addForm = document.getElementById('addForm');
+    if (addForm) addForm.onsubmit = async (e)=>{
+      e.preventDefault();
+      const fd = new FormData(addForm);
+      const details = {};
+      STAGES[0].fields.forEach(f=> details[f.name] = fd.get(f.name));
+      const id = newProductId();
+      const block = await buildBlock(0, STAGES[0].key, details, GENESIS_PREV);
+      state.products.unshift({ id, name: `${details.cropVariety} — ${details.farmerName}`, chain:[block] });
+      await saveProducts();
+      state.view='dashboard';
+      render();
+    };
+
+    const advanceForm = document.getElementById('advanceForm');
+    if (advanceForm) advanceForm.onsubmit = async (e)=>{
+      e.preventDefault();
+      const pid = advanceForm.dataset.pid;
+      const p = getProduct(pid);
+      const idx = currentStageIndex(p) + 1;
+      const stage = STAGES[idx];
+      const fd = new FormData(advanceForm);
+      const details = {};
+      stage.fields.forEach(f=> details[f.name] = fd.get(f.name));
+      const prevHash = p.chain[p.chain.length-1].hash;
+      const block = await buildBlock(idx, stage.key, details, prevHash);
+      p.chain.push(block);
+      await saveProducts();
+      render();
+    };
+
+    document.querySelectorAll('[data-verify]').forEach(btn=>{
+      btn.onclick = async ()=>{
+        const p = getProduct(btn.dataset.verify);
+        const results = await verifyChain(p);
+        results.forEach(r=>{
+          const blockEl = document.getElementById(`block-${p.id}-${r.index}`);
+          if (!blockEl) return;
+          blockEl.classList.toggle('invalid', !r.valid);
+          const hashRow = blockEl.querySelector(`[data-hashrow="${r.index}"]`);
+          const tag = document.createElement('div');
+          tag.className = r.valid ? 'valid-tag' : 'invalid-tag';
+          tag.textContent = r.valid ? '✓ Verified — hash matches, link intact' : '✗ Tampered — recomputed hash does not match stored hash';
+          const existing = hashRow.querySelector('.valid-tag, .invalid-tag');
+          if (existing) existing.remove();
+          hashRow.insertBefore(tag, hashRow.firstChild);
+        });
+        const allValid = results.every(r=>r.valid);
+        const summary = document.getElementById('verifySummary');
+        if (summary) summary.innerHTML = allValid
+          ? `<span class="n" style="color:var(--moss)">✓ Intact</span><span class="l">All ${results.length} blocks verified</span>`
+          : `<span class="n" style="color:var(--rust)">✗ Broken</span><span class="l">Tamper detected in chain</span>`;
+      };
+    });
+
+    document.querySelectorAll('[data-tamper]').forEach(btn=>{
+      btn.onclick = async ()=>{
+        const [pid, idxStr] = btn.dataset.tamper.split(':');
+        const idx = parseInt(idxStr,10);
+        const p = getProduct(pid);
+        const block = p.chain[idx];
+        const keys = Object.keys(block.details);
+        if (!keys.length) return;
+        const k = keys[0];
+        block.details[k] = block.details[k] + ' (altered)';
+        // hash intentionally NOT recomputed — this simulates tampering with stored data
+        await saveProducts();
+        alert(`Simulated tampering: modified "${k}" in Stage ${idx+1} directly in storage without recalculating its hash.\\n\\nClick "Verify Chain Integrity" to see detection in action.`);
+        render();
+      };
+    });
+
+    const traceBtn = document.getElementById('traceBtn');
+    const traceInput = document.getElementById('traceInput');
+    if (traceBtn) traceBtn.onclick = ()=>{
+      const q = traceInput.value.trim();
+      state.traceQuery = q;
+      state.traceResult = state.products.find(p => p.id.toLowerCase() === q.toLowerCase()) || null;
+      render();
+    };
+    if (traceInput) traceInput.onkeydown = (e)=>{ if(e.key==='Enter'){ traceBtn.click(); } };
+  }
+
+  /* ================= INIT ================= */
+  (async function init(){
+    await loadProducts();
+    render();
+  })();
+})();
+</script>
+</body>
+</html>
